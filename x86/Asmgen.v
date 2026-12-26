@@ -615,20 +615,25 @@ Definition transl_op
       do r <- freg_of res; do r1 <- freg_of a1; OK (Pcvtss2sd_ff r r1 :: k)
   | Ointoffloat, a1 :: nil =>
       do r <- ireg_of res; do r1 <- freg_of a1; OK (Pcvttsd2si_rf r r1 :: k)
+  (* The [cvtsi2s*] instructions below write only the low lane of [r] and
+     therefore depend on the previous value of [r].  Zeroing [r] first with
+     [xorpd r, r], a dependency-breaking idiom, removes this false dependency,
+     as GCC and Clang do.  [r] is a float register and [r1] an integer
+     register, so zeroing [r] cannot clobber the source. *)
   | Ofloatofint, a1 :: nil =>
-      do r <- freg_of res; do r1 <- ireg_of a1; OK (Pcvtsi2sd_fr r r1 :: k)
+      do r <- freg_of res; do r1 <- ireg_of a1; OK (Pxorpd_f r :: Pcvtsi2sd_fr r r1 :: k)
   | Ointofsingle, a1 :: nil =>
       do r <- ireg_of res; do r1 <- freg_of a1; OK (Pcvttss2si_rf r r1 :: k)
   | Osingleofint, a1 :: nil =>
-      do r <- freg_of res; do r1 <- ireg_of a1; OK (Pcvtsi2ss_fr r r1 :: k)
+      do r <- freg_of res; do r1 <- ireg_of a1; OK (Pxorpd_f r :: Pcvtsi2ss_fr r r1 :: k)
   | Olongoffloat, a1 :: nil =>
       do r <- ireg_of res; do r1 <- freg_of a1; OK (Pcvttsd2sl_rf r r1 :: k)
   | Ofloatoflong, a1 :: nil =>
-      do r <- freg_of res; do r1 <- ireg_of a1; OK (Pcvtsl2sd_fr r r1 :: k)
+      do r <- freg_of res; do r1 <- ireg_of a1; OK (Pxorpd_f r :: Pcvtsl2sd_fr r r1 :: k)
   | Olongofsingle, a1 :: nil =>
       do r <- ireg_of res; do r1 <- freg_of a1; OK (Pcvttss2sl_rf r r1 :: k)
   | Osingleoflong, a1 :: nil =>
-      do r <- freg_of res; do r1 <- ireg_of a1; OK (Pcvtsl2ss_fr r r1 :: k)
+      do r <- freg_of res; do r1 <- ireg_of a1; OK (Pxorpd_f r :: Pcvtsl2ss_fr r r1 :: k)
   | Ocmp c, args =>
       do r <- ireg_of res;
       transl_cond c args (mk_setcc (testcond_for_condition c) r k)

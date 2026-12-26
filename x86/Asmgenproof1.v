@@ -1271,6 +1271,14 @@ Ltac TranslOp :=
   [ apply exec_straight_one; [ simpl; eauto | auto ]
   | split; [ Simplifs | intros; Simplifs ]].
 
+(** Same, for an operation translated to two instructions,
+  e.g. [Pxorpd_f r] followed by an integer-to-float conversion into [r]. *)
+
+Ltac TranslOp2 :=
+  econstructor; split;
+  [ eapply exec_straight_two; [ simpl; eauto | simpl; eauto | auto | auto ]
+  | split; [ Simplifs | intros; Simplifs ]].
+
 Lemma transl_op_correct:
   forall op args res k c (rs: regset) m v,
   transl_op op args res k = OK c ->
@@ -1434,19 +1442,23 @@ Transparent destroyed_by_op.
 (* intoffloat *)
   apply SAME. TranslOp. rewrite H0; auto.
 (* floatofint *)
-  apply SAME. TranslOp. rewrite H0; auto.
+  apply SAME. TranslOp2.
+  rewrite nextinstr_nf_inv by auto. rewrite Pregmap.gso by congruence. rewrite H0; auto.
 (* intofsingle *)
   apply SAME. TranslOp. rewrite H0; auto.
 (* singleofint *)
-  apply SAME. TranslOp. rewrite H0; auto.
+  apply SAME. TranslOp2.
+  rewrite nextinstr_nf_inv by auto. rewrite Pregmap.gso by congruence. rewrite H0; auto.
 (* longoffloat *)
   apply SAME. TranslOp. rewrite H0; auto.
 (* floatoflong *)
-  apply SAME. TranslOp. rewrite H0; auto.
+  apply SAME. TranslOp2.
+  rewrite nextinstr_nf_inv by auto. rewrite Pregmap.gso by congruence. rewrite H0; auto.
 (* longofsingle *)
   apply SAME. TranslOp. rewrite H0; auto.
 (* singleoflong *)
-  apply SAME. TranslOp. rewrite H0; auto.
+  apply SAME. TranslOp2.
+  rewrite nextinstr_nf_inv by auto. rewrite Pregmap.gso by congruence. rewrite H0; auto.
 (* condition *)
   exploit transl_cond_correct; eauto. intros [rs2 [P [Q R]]].
   exploit mk_setcc_correct; eauto. intros [rs3 [S [T U]]].
